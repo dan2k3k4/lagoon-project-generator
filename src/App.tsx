@@ -21,9 +21,9 @@ import {
   KeyRound,
   HardDrive,
   ArrowLeftRight,
+  Network,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import JSZip from 'jszip';
 
 import { LagoonProject, LagoonProjectInput, LagoonProjectSchema, ServiceType, GeneratedFile, SERVICE_TYPES, VOLUME_TYPES, MAX_VOLUMES, serviceRefPaths, renameVolumeMounts } from './types';
 import { SERVICE_DEFAULTS, PRESETS, environment } from './constants';
@@ -83,6 +83,7 @@ export default function App() {
   const { fields: environmentFields, append: appendEnvironment, remove: removeEnvironment } = useFieldArray({ control, name: 'environments' });
   const { fields: registryFields, append: appendRegistry, remove: removeRegistry } = useFieldArray({ control, name: 'containerRegistries' });
   const { fields: volumeFields, append: appendVolume, remove: removeVolume } = useFieldArray({ control, name: 'volumes' });
+  const { fields: policyFields, append: appendPolicy, remove: removePolicy } = useFieldArray({ control, name: 'networkPolicies' });
 
   const loadPreset = (name: string) => {
     setPreset(name);
@@ -150,6 +151,7 @@ export default function App() {
   };
 
   const downloadZip = async () => {
+    const { default: JSZip } = await import('jszip'); // only needed on click
     const zip = new JSZip();
     generatedFiles.forEach(file => zip.file(file.path, file.content));
     const blob = await zip.generateAsync({ type: 'blob' });
@@ -180,16 +182,16 @@ export default function App() {
     fields.map((field, index) => (
       <div key={field.id} className="p-3 border border-[#141414]/10 rounded-lg space-y-2">
         <div className="flex gap-2">
-          <input {...register(`tasks.${kind}.${index}.name`)} placeholder="Name" className={cn(inputCls, 'flex-1 text-[10px]')} />
+          <input aria-label="Name" {...register(`tasks.${kind}.${index}.name`)} placeholder="Name" className={cn(inputCls, 'flex-1 text-[10px]')} />
           <ServiceSelect names={serviceNames} {...register(`tasks.${kind}.${index}.service`)} />
           <RemoveButton onClick={() => remove(index)} size={12} />
         </div>
-        <textarea {...register(`tasks.${kind}.${index}.command`)} placeholder="Command" className={cn(inputCls, 'text-[10px] resize-none')} rows={2} />
+        <textarea aria-label="Command" {...register(`tasks.${kind}.${index}.command`)} placeholder="Command" className={cn(inputCls, 'text-[10px] resize-none')} rows={2} />
         <div className="flex gap-2">
-          <input {...register(`tasks.${kind}.${index}.shell`)} placeholder="Shell (e.g. bash)" className={cn(inputCls, 'flex-1 text-[10px]')} />
-          <input {...register(`tasks.${kind}.${index}.when`)} placeholder='When (e.g. LAGOON_ENVIRONMENT_TYPE == "production")' className={cn(inputCls, 'flex-[2] text-[10px]')} />
-          <input {...register(`tasks.${kind}.${index}.container`)} placeholder="Container" className={cn(inputCls, 'flex-1 text-[10px]')} />
-          <input {...register(`tasks.${kind}.${index}.weight`)} placeholder="Weight" title="Tasks run in ascending weight order" className={cn(inputCls, 'w-16 text-[10px]')} />
+          <input aria-label="Shell (e.g. bash)" {...register(`tasks.${kind}.${index}.shell`)} placeholder="Shell (e.g. bash)" className={cn(inputCls, 'flex-1 text-[10px]')} />
+          <input aria-label="When condition" {...register(`tasks.${kind}.${index}.when`)} placeholder='When (e.g. LAGOON_ENVIRONMENT_TYPE == "production")' className={cn(inputCls, 'flex-[2] text-[10px]')} />
+          <input aria-label="Container" {...register(`tasks.${kind}.${index}.container`)} placeholder="Container" className={cn(inputCls, 'flex-1 text-[10px]')} />
+          <input aria-label="Weight" {...register(`tasks.${kind}.${index}.weight`)} placeholder="Weight" title="Tasks run in ascending weight order" className={cn(inputCls, 'w-16 text-[10px]')} />
         </div>
       </div>
     ));
@@ -203,14 +205,14 @@ export default function App() {
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight uppercase italic font-serif">Lagoon Project Generator</h1>
-            <p className="text-[10px] uppercase tracking-widest opacity-50 font-mono">Amazee.io Infrastructure Tool</p>
+            <p className="text-[10px] uppercase tracking-widest opacity-75 font-mono">Amazee.io Infrastructure Tool</p>
           </div>
         </div>
         <nav className="flex items-center gap-6 text-xs font-mono">
-          <a href="https://docs.lagoon.sh/" target="_blank" rel="noopener noreferrer" className="hover:underline">DOCS</a>
-          <a href="https://github.com/lagoon-examples" target="_blank" rel="noopener noreferrer" className="hidden sm:block hover:underline">EXAMPLES</a>
-          <a href="https://github.com/uselagoon/lagoon" target="_blank" rel="noopener noreferrer" className="hidden sm:block hover:underline">SOURCE</a>
-          <a href="https://www.amazee.io/" target="_blank" rel="noopener noreferrer" className="hidden md:flex items-center gap-1 hover:underline">
+          <a href="https://docs.lagoon.sh/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center min-h-12 min-w-12 px-2 hover:underline">DOCS</a>
+          <a href="https://github.com/lagoon-examples" target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex items-center min-h-12 px-2 hover:underline">EXAMPLES</a>
+          <a href="https://github.com/uselagoon/lagoon" target="_blank" rel="noopener noreferrer" className="hidden sm:inline-flex items-center min-h-12 px-2 hover:underline">SOURCE</a>
+          <a href="https://www.amazee.io/" target="_blank" rel="noopener noreferrer" className="hidden md:flex items-center gap-1 min-h-12 px-2 hover:underline">
             AMAZEE.IO <ExternalLink size={12} />
           </a>
         </nav>
@@ -231,7 +233,7 @@ export default function App() {
                 type="button"
                 onClick={() => loadPreset(name)}
                 className={cn(
-                  'flex-1 py-2 rounded-full text-[10px] font-mono uppercase tracking-wider border border-[#141414] transition-colors',
+                  'flex-1 min-h-12 rounded-full text-[10px] font-mono uppercase tracking-wider border border-[#141414] transition-colors',
                   preset === name ? 'bg-[#141414] text-[#E4E3E0]' : 'bg-white hover:bg-[#141414]/5'
                 )}
               >
@@ -244,26 +246,26 @@ export default function App() {
           <section className={cardCls}>
             <details>
               <summary className="flex items-center gap-2 cursor-pointer select-none">
-                <FileCode size={18} className="opacity-50" />
+                <FileCode size={18} className="opacity-75" />
                 <h2 className="font-serif italic text-lg">Import Existing Config</h2>
               </summary>
               <div className="mt-4 space-y-3">
-                <p className="text-[10px] font-mono opacity-50 leading-relaxed">
+                <p className="text-[10px] font-mono opacity-75 leading-relaxed">
                   Paste an existing .lagoon.yml (tasks, environments, routes, backups, …) or a Lagoon
                   docker-compose.yml (services) and the form updates to match.
                 </p>
-                <textarea
+                <textarea aria-label="Existing .lagoon.yml or docker-compose.yml"
                   value={importText}
                   onChange={e => setImportText(e.target.value)}
                   rows={8}
                   placeholder={'docker-compose-yaml: docker-compose.yml\n\ntasks:\n  post-rollout:\n    - run: ...'}
                   className={cn(inputCls, 'resize-y bg-[#f5f5f5]')}
                 />
-                <button type="button" onClick={doImport} disabled={!importText.trim()} className="w-full bg-[#141414] text-[#E4E3E0] py-2.5 rounded-xl text-xs font-bold tracking-widest uppercase hover:bg-[#333] transition-colors disabled:opacity-30">
+                <button type="button" onClick={doImport} disabled={!importText.trim()} className="w-full min-h-12 bg-[#141414] text-[#E4E3E0] rounded-xl text-xs font-bold tracking-widest uppercase hover:bg-[#333] transition-colors disabled:opacity-30">
                   IMPORT
                 </button>
                 {importMsg && (
-                  <p className={cn('text-[10px] font-mono leading-relaxed', importMsg.ok ? 'text-emerald-600' : 'text-red-500')}>
+                  <p role="status" className={cn('text-[10px] font-mono leading-relaxed', importMsg.ok ? 'text-emerald-600' : 'text-red-700')}>
                     {importMsg.text}
                   </p>
                 )}
@@ -277,12 +279,12 @@ export default function App() {
             <div className="space-y-4">
               <div>
                 <label className={labelCls}>Project Name</label>
-                <input {...register('projectName')} className={cn(inputCls, 'p-3 text-sm bg-[#f5f5f5]')} placeholder="e.g. my-awesome-app" />
-                {errors.projectName && <p className="text-red-500 text-[10px] font-mono mt-1">{errors.projectName.message}</p>}
+                <input aria-label="Project Name" {...register('projectName')} className={cn(inputCls, 'p-3 text-sm bg-[#f5f5f5]')} placeholder="e.g. my-awesome-app" />
+                {errors.projectName && <p className="text-red-700 text-[10px] font-mono mt-1">{errors.projectName.message}</p>}
               </div>
               <label className="flex items-center gap-2 text-xs font-mono cursor-pointer">
                 <input type="checkbox" {...register('gitSha')} className="accent-[#141414]" />
-                Inject Git SHA (<span className="opacity-50">environment_variables.git_sha</span>)
+                Inject Git SHA (<span className="opacity-75">environment_variables.git_sha</span>)
               </label>
             </div>
           </section>
@@ -304,18 +306,18 @@ export default function App() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className={labelCls}>Insecure Traffic</label>
-                  <select {...register('autogenerateInsecure')} className={inputCls}>
+                  <select aria-label="Insecure Traffic" {...register('autogenerateInsecure')} className={inputCls}>
                     <option value="Redirect">Redirect</option>
                     <option value="Allow">Allow</option>
                   </select>
                 </div>
                 <div>
                   <label className={labelCls}>Prefixes (comma separated)</label>
-                  <input {...register('autogeneratePrefixes')} placeholder="www, de, fr" className={inputCls} />
+                  <input aria-label="Prefixes (comma separated)" {...register('autogeneratePrefixes')} placeholder="www, de, fr" className={inputCls} />
                 </div>
                 <div>
                   <label className={labelCls}>Ingress Class</label>
-                  <input {...register('autogenerateIngressClass')} placeholder="cluster default" className={inputCls} />
+                  <input aria-label="Ingress Class" {...register('autogenerateIngressClass')} placeholder="cluster default" className={inputCls} />
                 </div>
                 <label className="flex items-center gap-2 text-xs font-mono cursor-pointer self-end pb-2">
                   <input type="checkbox" {...register('autogenerateTlsAcme')} className="accent-[#141414]" />
@@ -342,13 +344,13 @@ export default function App() {
                 <>
                   <div>
                     <label className={labelCls}>Schedule (cron, M = random minute)</label>
-                    <input {...register('backupSchedule')} className={inputCls} />
+                    <input aria-label="Schedule (cron, M = random minute)" {...register('backupSchedule')} className={inputCls} />
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {(['hourly', 'daily', 'weekly', 'monthly'] as const).map(period => (
                       <div key={period}>
                         <label className={labelCls}>{period}</label>
-                        <input type="number" min={0} {...register(`backupRetention.${period}`)} className={inputCls} />
+                        <input aria-label={period} type="number" min={0} {...register(`backupRetention.${period}`)} className={inputCls} />
                       </div>
                     ))}
                   </div>
@@ -365,18 +367,53 @@ export default function App() {
               action={<AddButton label="ADD REGISTRY" onClick={() => appendRegistry({ name: 'my-registry', url: '', username: '' })} />}
             />
             <div className="space-y-2">
-              {registryFields.length === 0 && <p className="text-[10px] font-mono opacity-40">None — public images only.</p>}
+              {registryFields.length === 0 && <p className="text-[10px] font-mono opacity-75">None — public images only.</p>}
               {registryFields.map((field, index) => (
                 <div key={field.id} className="flex gap-2 items-start">
-                  <input {...register(`containerRegistries.${index}.name`)} placeholder="Name" className={cn(inputCls, 'flex-1 text-[10px]')} />
-                  <input {...register(`containerRegistries.${index}.url`)} placeholder="URL (empty = Docker Hub)" className={cn(inputCls, 'flex-[2] text-[10px]')} />
-                  <input {...register(`containerRegistries.${index}.username`)} placeholder="Username" className={cn(inputCls, 'flex-1 text-[10px]')} />
-                  <button type="button" onClick={() => removeRegistry(index)} className="p-2 text-red-500"><Trash2 size={12} /></button>
+                  <input aria-label="Name" {...register(`containerRegistries.${index}.name`)} placeholder="Name" className={cn(inputCls, 'flex-1 text-[10px]')} />
+                  <input aria-label="URL (empty = Docker Hub)" {...register(`containerRegistries.${index}.url`)} placeholder="URL (empty = Docker Hub)" className={cn(inputCls, 'flex-[2] text-[10px]')} />
+                  <input aria-label="Username" {...register(`containerRegistries.${index}.username`)} placeholder="Username" className={cn(inputCls, 'flex-1 text-[10px]')} />
+                  <RemoveButton onClick={() => removeRegistry(index)} size={12} />
                 </div>
               ))}
               {registryFields.length > 0 && (
-                <p className="text-[10px] font-mono opacity-40">
+                <p className="text-[10px] font-mono opacity-75">
                   Set passwords as Lagoon variables: REGISTRY_&lt;NAME&gt;_PASSWORD (scope: container_registry).
+                </p>
+              )}
+            </div>
+          </section>
+
+          {/* Network Policies */}
+          <section className={cardCls}>
+            <SectionHeader
+              icon={<Network size={18} />}
+              title="Network Policies"
+              action={<AddButton label="ADD POLICY" onClick={() => appendPolicy({ service: serviceNames[0] ?? '', sameOrganization: true, organizations: '', projects: '' })} />}
+            />
+            <div className="space-y-2">
+              {policyFields.length === 0 && <p className={hintCls}>None: other Lagoon environments can't reach your services (the default).</p>}
+              {policyFields.map((field, index) => (
+                <div key={field.id} className="p-3 border border-[#141414]/10 rounded-lg space-y-2">
+                  <div className="flex gap-2 items-center">
+                    <ServiceSelect names={serviceNames} {...register(`networkPolicies.${index}.service`)} />
+                    <label className="flex items-center gap-2 text-[10px] font-mono cursor-pointer">
+                      <input type="checkbox" {...register(`networkPolicies.${index}.sameOrganization`)} className="accent-[#141414]" />
+                      My organization
+                    </label>
+                    <RemoveButton onClick={() => removePolicy(index)} size={12} />
+                  </div>
+                  <div className="flex gap-2">
+                    <input aria-label="Other organizations (comma separated)" {...register(`networkPolicies.${index}.organizations`)} placeholder="Other organizations (comma separated)" className={cn(inputCls, 'flex-1 text-[10px]')} />
+                    <input aria-label="Projects (comma separated)" {...register(`networkPolicies.${index}.projects`)} placeholder="Projects (comma separated)" className={cn(inputCls, 'flex-1 text-[10px]')} />
+                  </div>
+                  {errors.networkPolicies?.[index]?.organizations && <p className="text-red-700 text-[10px] font-mono">{errors.networkPolicies[index].organizations.message}</p>}
+                </div>
+              ))}
+              {policyFields.length > 0 && (
+                <p className={hintCls}>
+                  Lets other projects on the same cluster connect to the service. Per-environment policies and
+                  environment-type / exclude filters aren't in this form; add them to .lagoon.yml by hand.
                 </p>
               )}
             </div>
@@ -392,15 +429,15 @@ export default function App() {
             <div className="space-y-4">
               {serviceFields.map((field, index) => (
                 <div key={field.id} className="p-4 border border-[#141414] rounded-xl bg-[#fcfcfc] relative group space-y-3">
-                  <button type="button" onClick={() => removeService(index)} className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"><Trash2 size={12} /></button>
+                  <button type="button" onClick={() => removeService(index)} aria-label={`Remove service ${services[index]?.name ?? ''}`} title="Remove service" className="absolute -top-3 -right-3 w-8 h-8 bg-red-700 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 transition-opacity shadow-lg"><Trash2 size={12} /></button>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className={labelCls}>Name</label>
-                      <input {...register(`services.${index}.name`)} className={inputCls} />
+                      <input aria-label="Name" {...register(`services.${index}.name`)} className={inputCls} />
                     </div>
                     <div>
                       <label className={labelCls}>Lagoon Type</label>
-                      <select
+                      <select aria-label="Lagoon Type"
                         value={services[index]?.type}
                         onChange={(e) => handleServiceTypeChange(index, e.target.value as ServiceType)}
                         className={inputCls}
@@ -418,25 +455,25 @@ export default function App() {
                       {(['name', 'project', 'environment', 'domain'] as const).map(key => (
                         <div key={key}>
                           <label className={labelCls}>{key === 'name' ? 'Target service' : key}</label>
-                          <input {...register(`services.${index}.external.${key}`)} placeholder={key === 'domain' ? 'or external DNS name' : ''} className={inputCls} />
+                          <input aria-label={key === 'name' ? 'Target service' : key} {...register(`services.${index}.external.${key}`)} placeholder={key === 'domain' ? 'or external DNS name' : ''} className={inputCls} />
                         </div>
                       ))}
                     </div>
                   )}
                   <div>
                     <label className={labelCls}>Image</label>
-                    <input list="uselagoon-images" {...register(`services.${index}.image`)} className={inputCls} />
+                    <input aria-label="Image" list="uselagoon-images" {...register(`services.${index}.image`)} className={inputCls} />
                     {imageStatus(services[index]?.image) === 'ok' && (
                       <p className="text-emerald-600 text-[10px] font-mono mt-1 flex items-center gap-1"><Check size={10} /> found on Docker Hub (uselagoon)</p>
                     )}
                     {imageStatus(services[index]?.image) === 'unknown' && (
-                      <p className="text-red-500 text-[10px] font-mono mt-1">not found in uselagoon org (snapshot {LAGOON_IMAGES.updated})</p>
+                      <p className="text-red-700 text-[10px] font-mono mt-1">not found in uselagoon org (snapshot {LAGOON_IMAGES.updated})</p>
                     )}
                   </div>
                   <details>
-                    <summary className="text-[10px] font-mono uppercase opacity-50 cursor-pointer select-none">Advanced (optional)</summary>
+                    <summary className="text-[10px] font-mono uppercase opacity-75 cursor-pointer select-none">Advanced (optional)</summary>
                     <div className="mt-3 space-y-3">
-                      <p className="text-[10px] font-mono opacity-50 leading-relaxed">
+                      <p className="text-[10px] font-mono opacity-75 leading-relaxed">
                         Empty fields fall back to Lagoon's defaults, which work well for most
                         projects — you usually don't need to change anything here. Increasing
                         storage sizes or persistence can affect hosting costs.
@@ -444,23 +481,23 @@ export default function App() {
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className={labelCls}>Persistent Path</label>
-                          <input {...register(`services.${index}.persistent`)} placeholder="/app/files/" className={inputCls} />
+                          <input aria-label="Persistent Path" {...register(`services.${index}.persistent`)} placeholder="/app/files/" className={inputCls} />
                         </div>
                         <div>
                           <label className={labelCls}>Persistent Name (share volume of)</label>
-                          <input {...register(`services.${index}.persistentName`)} placeholder="nginx" className={inputCls} />
+                          <input aria-label="Persistent Name (share volume of)" {...register(`services.${index}.persistentName`)} placeholder="nginx" className={inputCls} />
                         </div>
                         <div>
                           <label className={labelCls}>Persistent Size</label>
-                          <input {...register(`services.${index}.persistentSize`)} placeholder="5Gi" className={inputCls} />
+                          <input aria-label="Persistent Size" {...register(`services.${index}.persistentSize`)} placeholder="5Gi" className={inputCls} />
                         </div>
                         <div>
                           <label className={labelCls}>Pod Group (lagoon.name)</label>
-                          <input {...register(`services.${index}.lagoonName`)} placeholder="nginx" className={inputCls} />
+                          <input aria-label="Pod Group (lagoon.name)" {...register(`services.${index}.lagoonName`)} placeholder="nginx" className={inputCls} />
                         </div>
                         <div>
                           <label className={labelCls}>Autogenerated Route</label>
-                          <select {...register(`services.${index}.autogeneratedRoute`)} className={inputCls}>
+                          <select aria-label="Autogenerated Route" {...register(`services.${index}.autogeneratedRoute`)} className={inputCls}>
                             <option value="">Default</option>
                             <option value="true">true</option>
                             <option value="false">false</option>
@@ -468,19 +505,19 @@ export default function App() {
                         </div>
                         <div>
                           <label className={labelCls}>Port (lagoon.service.port)</label>
-                          <input {...register(`services.${index}.port`)} placeholder="3000" className={inputCls} />
+                          <input aria-label="Port (lagoon.service.port)" {...register(`services.${index}.port`)} placeholder="3000" className={inputCls} />
                         </div>
                       </div>
                       {VOLUME_TYPES.includes(services[index]?.type ?? 'none') && volumeFields.length > 0 && (
                         <div>
                           <label className={labelCls}>Additional Volumes (volume:/path, one per line)</label>
-                          <textarea {...register(`services.${index}.volumes`)} rows={2} placeholder={`${watch('volumes')?.[0]?.name ?? 'extravol'}:/extra`} className={cn(inputCls, 'resize-none')} />
+                          <textarea aria-label="Additional Volumes (volume:/path, one per line)" {...register(`services.${index}.volumes`)} rows={2} placeholder={`${watch('volumes')?.[0]?.name ?? 'extravol'}:/extra`} className={cn(inputCls, 'resize-none')} />
                         </div>
                       )}
                       {SERVICE_DEFAULTS[services[index]?.type ?? 'basic'].build && (
                         <div>
                           <label className={labelCls}>Dockerfile Build Steps (one per line)</label>
-                          <textarea {...register(`services.${index}.buildSteps`)} rows={2} className={cn(inputCls, 'resize-none')} />
+                          <textarea aria-label="Dockerfile Build Steps (one per line)" {...register(`services.${index}.buildSteps`)} rows={2} className={cn(inputCls, 'resize-none')} />
                         </div>
                       )}
                     </div>
@@ -506,8 +543,8 @@ export default function App() {
               )}
               {volumeFields.map((field, index) => (
                 <div key={field.id} className="flex gap-2 items-center">
-                  <input {...register(`volumes.${index}.name`)} placeholder="Name" className={cn(inputCls, 'flex-1 text-[10px]')} />
-                  <input {...register(`volumes.${index}.size`)} placeholder="Size (default 5Gi)" className={cn(inputCls, 'flex-1 text-[10px]')} />
+                  <input aria-label="Name" {...register(`volumes.${index}.name`)} placeholder="Name" className={cn(inputCls, 'flex-1 text-[10px]')} />
+                  <input aria-label="Size (default 5Gi)" {...register(`volumes.${index}.size`)} placeholder="Size (default 5Gi)" className={cn(inputCls, 'flex-1 text-[10px]')} />
                   <label className="flex items-center gap-1 text-[10px] font-mono cursor-pointer whitespace-nowrap">
                     <input type="checkbox" {...register(`volumes.${index}.backup`)} className="accent-[#141414]" /> Backup
                   </label>
@@ -523,14 +560,14 @@ export default function App() {
             <div className="space-y-6">
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="text-[10px] font-mono uppercase opacity-50">Pre-Rollout</label>
+                  <label className="text-[10px] font-mono uppercase opacity-75">Pre-Rollout</label>
                   <SmallAdd label="ADD" onClick={() => appendPreRollout({ name: '', command: '', service: serviceNames[0] ?? 'cli', container: '', shell: '', when: '', weight: '' })} />
                 </div>
                 <div className="space-y-2">{taskFields('preRollout', preRolloutFields, removePreRollout)}</div>
               </div>
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <label className="text-[10px] font-mono uppercase opacity-50">Post-Rollout</label>
+                  <label className="text-[10px] font-mono uppercase opacity-75">Post-Rollout</label>
                   <SmallAdd label="ADD" onClick={() => appendPostRollout({ name: '', command: '', service: serviceNames[0] ?? 'cli', container: '', shell: '', when: '', weight: '' })} />
                 </div>
                 <div className="space-y-2">{taskFields('postRollout', postRolloutFields, removePostRollout)}</div>
@@ -574,7 +611,7 @@ export default function App() {
               <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
                 {generatedFiles.length > 0 ? (
                   generatedFiles.map(file => (
-                    <button key={file.path} onClick={() => setActiveTab(file.path)} className={cn('px-4 py-1.5 rounded-full text-[10px] font-mono transition-all whitespace-nowrap', activeTab === file.path ? 'bg-[#E4E3E0] text-[#141414]' : 'text-white/50 hover:text-white hover:bg-white/10')}>
+                    <button key={file.path} type="button" aria-pressed={activeTab === file.path} onClick={() => setActiveTab(file.path)} className={cn('px-4 min-h-12 rounded-full text-[10px] font-mono transition-all whitespace-nowrap', activeTab === file.path ? 'bg-[#E4E3E0] text-[#141414]' : 'text-white/50 hover:text-white hover:bg-white/10')}>
                       {file.path}
                     </button>
                   ))
@@ -588,14 +625,14 @@ export default function App() {
                 </span>
               )}
               {generatedFiles.length > 0 && (
-                <button onClick={downloadZip} className="flex items-center gap-2 bg-[#E4E3E0] text-[#141414] px-4 py-1.5 rounded-full text-[10px] font-bold hover:scale-105 transition-transform whitespace-nowrap">
+                <button onClick={downloadZip} className="flex items-center gap-2 bg-[#E4E3E0] text-[#141414] px-4 min-h-12 rounded-full text-[10px] font-bold hover:scale-105 transition-transform whitespace-nowrap">
                   <Download size={14} /> DOWNLOAD ALL (.ZIP)
                 </button>
               )}
             </div>
 
             {issues.length > 0 && (
-              <ul className="px-6 py-3 border-b border-white/10 bg-amber-400/10 text-amber-300 text-[10px] font-mono space-y-0.5 max-h-32 overflow-auto">
+              <ul aria-label="Form errors" className="px-6 py-3 border-b border-white/10 bg-amber-400/10 text-amber-300 text-[10px] font-mono space-y-0.5 max-h-32 overflow-auto">
                 {issues.map(issue => <li key={issue}>{issue}</li>)}
               </ul>
             )}
@@ -604,7 +641,7 @@ export default function App() {
                 {generatedFiles.length > 0 ? (
                   <motion.div key={activeTab} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="absolute inset-0 p-6 overflow-auto font-mono text-sm text-[#abb2bf] leading-relaxed custom-scrollbar">
                     <div className="absolute top-4 right-4 z-10">
-                      <button onClick={() => copyToClipboard(generatedFiles.find(f => f.path === activeTab)?.content || '', activeTab)} className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white" title="Copy to clipboard">
+                      <button onClick={() => copyToClipboard(generatedFiles.find(f => f.path === activeTab)?.content || '', activeTab)} className="p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors text-white" title="Copy to clipboard" aria-label="Copy to clipboard">
                         {copySuccess === activeTab ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
                       </button>
                     </div>

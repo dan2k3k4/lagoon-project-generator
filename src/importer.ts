@@ -38,10 +38,13 @@ function parseRoutes(routes: any[], warnings: string[]): LagoonRoute[] {
           insecure: 'Redirect',
           hstsEnabled: false,
           hstsMaxAge: 31536000,
+          hstsIncludeSubdomains: false,
+          hstsPreload: false,
           monitoringPath: '',
           annotations: '',
           alternativeNames: '',
           wildcard: false,
+          wildcardApex: true,
           ingressClass: '',
           pathRoutes: [],
           disableRequestVerification: false,
@@ -56,6 +59,8 @@ function parseRoutes(routes: any[], warnings: string[]): LagoonRoute[] {
             if (opts.insecure === 'Allow') route.insecure = 'Allow';
             if (bool(opts.hstsEnabled)) route.hstsEnabled = true;
             if (opts.hstsMaxAge) route.hstsMaxAge = Number(opts.hstsMaxAge);
+            if (bool(opts.hstsIncludeSubdomains)) route.hstsIncludeSubdomains = true;
+            if (bool(opts.hstsPreload)) route.hstsPreload = true;
             // deprecated string form: hsts: max-age=31536000
             const legacyHsts = /max-age=(\d+)/.exec(str(opts.hsts));
             if (legacyHsts) {
@@ -66,12 +71,15 @@ function parseRoutes(routes: any[], warnings: string[]): LagoonRoute[] {
             if (opts.annotations && typeof opts.annotations === 'object') {
               route.annotations = Object.entries(opts.annotations).map(([k, v]) => `${k}: ${v}`).join('\n');
             }
-            if (Array.isArray(opts.alternativenames)) route.alternativeNames = opts.alternativenames.join(', ');
+            // build-deploy-tool reads keys case-insensitively
+            const altNames = opts.alternativenames ?? opts.alternativeNames;
+            if (Array.isArray(altNames)) route.alternativeNames = altNames.join(', ');
             if (bool(opts.wildcard)) route.wildcard = true;
+            if (opts.wildcardApex === false || opts.wildcardApex === 'false') route.wildcardApex = false;
             route.ingressClass = str(opts.ingressClass);
             if (bool(opts.disableRequestVerification)) route.disableRequestVerification = true;
             if (Array.isArray(opts.pathRoutes)) route.pathRoutes = opts.pathRoutes.map((r: any) => ({ toService: str(r.toService), path: str(r.path) }));
-            const known = ['tls-acme', 'insecure', 'hstsEnabled', 'hstsMaxAge', 'hstsPreload', 'hstsIncludeSubdomains', 'hsts', 'monitoring-path', 'annotations', 'alternativenames', 'wildcard', 'ingressClass', 'pathRoutes', 'disableRequestVerification'];
+            const known = ['tls-acme', 'insecure', 'hstsEnabled', 'hstsMaxAge', 'hstsPreload', 'hstsIncludeSubdomains', 'hsts', 'monitoring-path', 'annotations', 'alternativenames', 'alternativeNames', 'wildcard', 'wildcardApex', 'ingressClass', 'pathRoutes', 'disableRequestVerification'];
             Object.keys(opts).filter(k => !known.includes(k)).forEach(k => warnings.push(`route ${name}: option "${k}" not supported by this form, dropped`));
           }
         }
@@ -133,6 +141,23 @@ function parseLagoonYml(doc: any, warnings: string[]): Partial<LagoonProjectInpu
     }));
   }
 
+  if (Array.isArray(doc['network-policies'])) {
+    project.networkPolicies = doc['network-policies'].map((np: any) => {
+      const names = (list: any, what: string) => (Array.isArray(list) ? list : []).map((e: any) => {
+        const extra = Object.keys(e ?? {}).filter(k => k !== 'name');
+        if (extra.length) warnings.push(`network policy ${np?.service} ${what} ${e?.name}: ${extra.join(', ')} not supported by this form, dropped`);
+        return str(e?.name);
+      }).filter(Boolean);
+      const orgs = names(np?.organizations, 'organization');
+      return {
+        service: str(np?.service),
+        sameOrganization: orgs.includes('self'),
+        organizations: orgs.filter(o => o !== 'self').join(', '),
+        projects: names(np?.projects, 'project').join(', '),
+      };
+    });
+  }
+
   if (doc.tasks) {
     project.tasks = {
       preRollout: (doc.tasks['pre-rollout'] ?? []).map(parseTask).filter(Boolean) as LagoonTask[],
@@ -162,7 +187,7 @@ function parseLagoonYml(doc: any, warnings: string[]): Partial<LagoonProjectInpu
     }));
   }
 
-  const known = ['docker-compose-yaml', 'project', 'environment_variables', 'routes', 'backup-schedule', 'backup-retention', 'container-registries', 'tasks', 'environments', 'production_routes', 'api', 'ssh'];
+  const known = ['docker-compose-yaml', 'project', 'environment_variables', 'routes', 'backup-schedule', 'backup-retention', 'container-registries', 'tasks', 'environments', 'production_routes', 'network-policies', 'api', 'ssh'];
   Object.keys(doc).filter(k => !known.includes(k)).forEach(k => warnings.push(`top-level key "${k}" not supported by this form, dropped`));
 
   return project;

@@ -21,6 +21,8 @@ function formatRoute(route: LagoonRoute): string | Record<string, any> {
   if (route.hstsEnabled) {
     opts.hstsEnabled = true;
     opts.hstsMaxAge = route.hstsMaxAge;
+    if (route.hstsIncludeSubdomains) opts.hstsIncludeSubdomains = true;
+    if (route.hstsPreload) opts.hstsPreload = true;
   }
   if (route.monitoringPath) opts['monitoring-path'] = route.monitoringPath;
   const annotations = lines(route.annotations);
@@ -33,7 +35,10 @@ function formatRoute(route: LagoonRoute): string | Record<string, any> {
   }
   const altNames = csv(route.alternativeNames);
   if (altNames.length > 0) opts.alternativenames = altNames;
-  if (route.wildcard) opts.wildcard = true;
+  if (route.wildcard) {
+    opts.wildcard = true;
+    if (!route.wildcardApex) opts.wildcardApex = false;
+  }
   if (route.ingressClass) opts.ingressClass = route.ingressClass;
   if (route.pathRoutes.length > 0) opts.pathRoutes = route.pathRoutes.map(r => ({ toService: r.toService, path: r.path }));
   if (route.disableRequestVerification) opts.disableRequestVerification = true;
@@ -101,6 +106,18 @@ export function generateLagoonYml(project: LagoonProject): string {
       if (reg.username) entry.username = reg.username;
       // password comes from the REGISTRY_<NAME>_PASSWORD Lagoon variable — never hardcoded
       config['container-registries'][reg.name] = entry;
+    });
+  }
+
+  if (project.networkPolicies.length > 0) {
+    config['network-policies'] = project.networkPolicies.map(np => {
+      const orgs = [...(np.sameOrganization ? ['self'] : []), ...csv(np.organizations)];
+      const projects = csv(np.projects);
+      return {
+        service: np.service,
+        ...(orgs.length > 0 && { organizations: orgs.map(name => ({ name })) }),
+        ...(projects.length > 0 && { projects: projects.map(name => ({ name })) }),
+      };
     });
   }
 
