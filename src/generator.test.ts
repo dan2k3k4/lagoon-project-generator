@@ -183,6 +183,30 @@ assert.ok(serviceRefPaths(drupal, 'php').includes('environments.0.autogeneratePa
 assert.ok(!cliRefs.some(p => p.startsWith('services.')), 'service own name must not be rewritten');
 assert.ok(serviceRefPaths(drupal, 'nginx').includes('services.2.lagoonName'));
 
+// network policies, HSTS directives and wildcard apex round-trip through .lagoon.yml
+const netpol = LagoonProjectSchema.parse({
+  ...drupal,
+  networkPolicies: [{ service: 'nginx', sameOrganization: true, organizations: 'org-b', projects: 'proj-a, proj-b' }],
+  productionRoutes: {
+    active: [{ ...drupal.productionRoutes.active[0], hstsEnabled: true, hstsIncludeSubdomains: true, hstsPreload: true }],
+    standby: [{ ...drupal.productionRoutes.standby[0], wildcard: true, tlsAcme: false, wildcardApex: false }],
+  },
+});
+const netpolYml = generateLagoonYml(netpol);
+const netpolDoc = YAML.parse(netpolYml);
+assert.deepEqual(netpolDoc['network-policies'], [{
+  service: 'nginx', organizations: [{ name: 'self' }, { name: 'org-b' }], projects: [{ name: 'proj-a' }, { name: 'proj-b' }],
+}]);
+const hsts = netpolDoc.production_routes.active.routes[0].nginx[0]['www.example.com'];
+assert.equal(hsts.hstsIncludeSubdomains, true);
+assert.equal(hsts.hstsPreload, true);
+assert.equal(netpolDoc.production_routes.standby.routes[0].nginx[0]['standby.example.com'].wildcardApex, false);
+const netpolImport = parseImport(netpolYml).project;
+assert.deepEqual(netpolImport.networkPolicies, [{ service: 'nginx', sameOrganization: true, organizations: 'org-b', projects: 'proj-a, proj-b' }]);
+assert.equal(netpolImport.productionRoutes!.active![0].hstsPreload, true);
+assert.equal(netpolImport.productionRoutes!.standby![0].wildcardApex, false);
+assert.match(errorsFor({ networkPolicies: [{ service: 'nginx', sameOrganization: false, organizations: '', projects: '' }] })[0], /at least one/);
+
 // a minimal project emits no empty sections
 const minimal = LagoonProjectSchema.parse(PRESETS.Static);
 const staticYml = YAML.parse(generateLagoonYml(minimal));

@@ -3,11 +3,111 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lagoon Project Generator</title>
+    <title>Lagoon Project Generator: .lagoon.yml &amp; docker-compose</title>
+    <meta name="description" content="Free browser tool that generates .lagoon.yml, docker-compose.yml and Dockerfiles for amazee.io Lagoon. Drupal, Laravel, Node.js and static presets." />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="https://lagoon-project-generator.pages.dev/" />
+    <meta name="theme-color" content="#141414" />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lagoon Project Generator" />
+    <meta property="og:url" content="https://lagoon-project-generator.pages.dev/" />
+    <meta property="og:title" content="Lagoon Project Generator: .lagoon.yml &amp; docker-compose" />
+    <meta property="og:description" content="Generate .lagoon.yml, docker-compose.yml and Dockerfiles for amazee.io Lagoon in your browser. Presets for Drupal, Laravel, Node.js and static sites." />
+    <meta property="og:image" content="https://lagoon-project-generator.pages.dev/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lagoon Project Generator: a form on the left, generated .lagoon.yml on the right" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Lagoon Project Generator: .lagoon.yml &amp; docker-compose" />
+    <meta name="twitter:description" content="Generate .lagoon.yml, docker-compose.yml and Dockerfiles for amazee.io Lagoon in your browser. Presets for Drupal, Laravel, Node.js and static sites." />
+    <meta name="twitter:image" content="https://lagoon-project-generator.pages.dev/og-image.png" />
+
+    <!-- keep in step with the FAQ section below -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://lagoon-project-generator.pages.dev/#app",
+          "name": "Lagoon Project Generator",
+          "url": "https://lagoon-project-generator.pages.dev/",
+          "description": "Browser tool that generates .lagoon.yml, docker-compose.yml and Dockerfiles for projects hosted on the open-source Lagoon platform by amazee.io.",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Any (web browser)",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+          "featureList": [
+            "Presets for Drupal, Laravel, Node.js and static sites",
+            "Import an existing .lagoon.yml or docker-compose.yml",
+            "Routes, production (active/standby) routes, path routes and HSTS",
+            "Pre- and post-rollout tasks, cron jobs and backup retention",
+            "Network policies, container registries and persistent volumes",
+            "Download all files as a ZIP"
+          ],
+          "author": { "@type": "Person", "name": "Dan Lemon", "url": "https://danlemon.com" },
+          "codeRepository": "https://github.com/dan2k3k4/lagoon-project-generator"
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What is Lagoon?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Lagoon is an open-source application delivery platform for Kubernetes, built by amazee.io. It builds and deploys Docker Compose based projects from Git, with a .lagoon.yml file describing routes, tasks, cron jobs and environments." }
+            },
+            {
+              "@type": "Question",
+              "name": "Which files does the Lagoon Project Generator create?",
+              "acceptedAnswer": { "@type": "Answer", "text": "A .lagoon.yml, a Lagoon-labelled docker-compose.yml, and a Dockerfile per built service in a lagoon/ folder. You can copy each file or download them all as a ZIP." }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I import my existing .lagoon.yml?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Paste an existing .lagoon.yml or Lagoon docker-compose.yml into the Import section and the form updates to match, so you can edit it and regenerate." }
+            },
+            {
+              "@type": "Question",
+              "name": "Is my configuration sent to a server?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Everything runs in your browser; nothing you type or import is uploaded. Registry passwords are never written to the files: Lagoon reads them from REGISTRY_<NAME>_PASSWORD variables." }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+
+    <section aria-labelledby="about-heading" class="max-w-3xl mx-auto px-6 pt-16 pb-28 text-[#141414] font-sans text-sm leading-relaxed space-y-4">
+      <h2 id="about-heading" class="font-serif italic text-2xl">About the Lagoon Project Generator</h2>
+      <p>
+        The Lagoon Project Generator builds the configuration files a project needs to deploy on
+        <a class="underline" href="https://docs.lagoon.sh/">Lagoon</a>, the open-source Kubernetes delivery platform from
+        <a class="underline" href="https://www.amazee.io/">amazee.io</a>: <code>.lagoon.yml</code>, a Lagoon-labelled
+        <code>docker-compose.yml</code>, and one Dockerfile per built service. Start from a Drupal, Laravel, Node.js or static
+        preset, or import an existing config, and the files update as you edit.
+      </p>
+      <h3 class="font-serif italic text-lg pt-2">What is Lagoon?</h3>
+      <p>Lagoon is an open-source application delivery platform for Kubernetes, built by amazee.io. It builds and deploys Docker Compose based projects from Git, with a .lagoon.yml file describing routes, tasks, cron jobs and environments.</p>
+      <h3 class="font-serif italic text-lg pt-2">Which files does the Lagoon Project Generator create?</h3>
+      <p>A .lagoon.yml, a Lagoon-labelled docker-compose.yml, and a Dockerfile per built service in a lagoon/ folder. You can copy each file or download them all as a ZIP.</p>
+      <h3 class="font-serif italic text-lg pt-2">Can I import my existing .lagoon.yml?</h3>
+      <p>Yes. Paste an existing .lagoon.yml or Lagoon docker-compose.yml into the Import section and the form updates to match, so you can edit it and regenerate.</p>
+      <h3 class="font-serif italic text-lg pt-2">Is my configuration sent to a server?</h3>
+      <p>No. Everything runs in your browser; nothing you type or import is uploaded. Registry passwords are never written to the files: Lagoon reads them from REGISTRY_&lt;NAME&gt;_PASSWORD variables.</p>
+    </section>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

@@ -34,8 +34,8 @@ export const SERVICE_DEFAULTS: Record<ServiceType, ServiceTypeInfo> = {
   nginx: { image: 'uselagoon/nginx:latest', build: true, cliBuildArg: true, routes: true, appVolume: true, buildSteps: '' },
   'nginx-php': { image: 'uselagoon/nginx-drupal:latest', build: true, cliBuildArg: true, routes: true, appVolume: true, buildSteps: '' },
   'nginx-php-persistent': { image: 'uselagoon/nginx-drupal:latest', build: true, cliBuildArg: true, persistent: '/app/web/sites/default/files/', routes: true, appVolume: true, buildSteps: '' },
-  node: { image: 'uselagoon/node-24:latest', build: true, cliBuildArg: false, routes: true, appVolume: true, buildSteps: 'npm ci\nnpm run build' },
-  'node-persistent': { image: 'uselagoon/node-24:latest', build: true, cliBuildArg: false, persistent: '/app/files/', routes: true, appVolume: true, buildSteps: 'npm ci\nnpm run build' },
+  node: { image: 'uselagoon/node-26:latest', build: true, cliBuildArg: false, routes: true, appVolume: true, buildSteps: 'npm ci\nnpm run build' },
+  'node-persistent': { image: 'uselagoon/node-26:latest', build: true, cliBuildArg: false, persistent: '/app/files/', routes: true, appVolume: true, buildSteps: 'npm ci\nnpm run build' },
   opensearch: db('uselagoon/opensearch-3:latest'),
   postgres: db('uselagoon/postgres-18:latest'),
   'postgres-single': db('uselagoon/postgres-18:latest'),
@@ -91,6 +91,7 @@ const baseProject = {
   backupSchedule: 'M H(22-2) * * *',
   backupRetention: { hourly: 0, daily: 7, weekly: 6, monthly: 0 },
   containerRegistries: [],
+  networkPolicies: [],
   volumes: [],
 };
 

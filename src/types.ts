@@ -83,11 +83,15 @@ export const LagoonRouteSchema = z.object({
   insecure: z.enum(['Redirect', 'Allow']).default('Redirect'),
   hstsEnabled: z.boolean().default(false),
   hstsMaxAge: z.coerce.number().default(31536000),
+  hstsIncludeSubdomains: z.boolean().default(false),
+  hstsPreload: z.boolean().default(false),
   monitoringPath: z.string().optional(),
   // one "key: value" ingress annotation per line
   annotations: z.string().optional(),
   alternativeNames: z.string().optional(), // comma separated
   wildcard: z.boolean().default(false),
+  // wildcard routes also serve the bare domain unless this is off
+  wildcardApex: z.boolean().default(true),
   ingressClass: z.string().optional(),
   pathRoutes: z.array(PathRouteSchema).default([]),
   // idling.amazee.io/disable-request-verification: skip the bot check when waking an idled environment
@@ -96,6 +100,15 @@ export const LagoonRouteSchema = z.object({
 export type LagoonRoute = z.infer<typeof LagoonRouteSchema>;
 
 export const AutogeneratePathRouteSchema = PathRouteSchema.extend({ fromService: z.string().min(1) });
+
+// network-policies: let other projects / organizations on the same cluster reach a service
+export const NetworkPolicySchema = z.object({
+  service: z.string().min(1),
+  sameOrganization: z.boolean().default(false), // organizations: [{ name: self }]
+  organizations: z.string().optional(), // comma separated
+  projects: z.string().optional(), // comma separated
+});
+export type NetworkPolicy = z.infer<typeof NetworkPolicySchema>;
 
 export const LagoonEnvironmentSchema = z.object({
   name: z.string().min(1, 'Environment name is required'),
@@ -186,6 +199,7 @@ export const LagoonProjectSchema = z.object({
     monthly: z.coerce.number().default(0),
   }).default({ hourly: 0, daily: 7, weekly: 6, monthly: 0 }),
   containerRegistries: z.array(ContainerRegistrySchema).default([]),
+  networkPolicies: z.array(NetworkPolicySchema).default([]),
   services: z.array(LagoonServiceSchema).min(1, 'At least one service is required'),
   // top-level docker-compose volumes with lagoon.type: persistent
   volumes: z.array(VolumeSchema).default([]),
@@ -256,6 +270,12 @@ function crossCheck(p: any, ctx: z.RefinementCtx) {
     if (r.wildcard && (r.alternativeNames ?? '').trim()) issue([...path, 'wildcard'], 'Wildcard routes can\'t have alternative names');
   });
   autoPathRefs(p.autogeneratePathRoutes, ['autogeneratePathRoutes']);
+  p.networkPolicies.forEach((np: any, i: number) => {
+    ref(['networkPolicies', i, 'service'], np.service);
+    if (!np.sameOrganization && !(np.organizations ?? '').trim() && !(np.projects ?? '').trim()) {
+      issue(['networkPolicies', i, 'organizations'], 'Allow at least one organization or project');
+    }
+  });
   routeRefs(p.productionRoutes.active, ['productionRoutes', 'active']);
   routeRefs(p.productionRoutes.standby, ['productionRoutes', 'standby']);
   p.environments.forEach((env: any, e: number) => {
